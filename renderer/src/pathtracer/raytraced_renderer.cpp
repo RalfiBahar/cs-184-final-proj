@@ -334,7 +334,12 @@ void RaytracedRenderer::render_to_file(string filename, size_t x, size_t y, size
     start_raytracing();
     cv_done.wait(lk, [this]{ return state == DONE; });
     lk.unlock();
-    save_image(filename);
+    const string pfm = ".pfm";
+    if (filename.size() > pfm.size() &&
+        filename.compare(filename.size() - pfm.size(), pfm.size(), pfm) == 0)
+      save_linear_pfm(filename);  // linear radiance, no exposure/gamma/clamp
+    else
+      save_image(filename);
     fprintf(stdout, "[PathTracer] Job completed.\n");
   } else {
     render_cell = true;
@@ -659,6 +664,13 @@ void RaytracedRenderer::worker_thread() {
 
   WorkItem work;
   while (continueRaytracing && workQueue.try_get_work(&work)) {
+    if (pt->has_render_seed) {
+      // Seed the legacy light/BSDF stream per tile, so a render_seed run gives
+      // the same image whichever thread renders the tile.
+      seed_legacy_random(pt->volume_seed ^
+                         (uint64_t(work.tile_x + 1) * 0x9e3779b97f4a7c15ULL) ^
+                         (uint64_t(work.tile_y + 1) * 0xbf58476d1ce4e5b9ULL));
+    }
     raytrace_tile(work.tile_x, work.tile_y, work.tile_w, work.tile_h);
     { 
       lock_guard<std::mutex> lk(m_done);
@@ -728,6 +740,28 @@ void RaytracedRenderer::save_image(string filename, ImageBuffer* buffer) {
   delete[] frame_out;
 
   save_sampling_rate_image(filename);
+}
+
+// Portable float map (little-endian RGB floats, rows bottom to top), written
+// from the linear sample buffer. Used by the noise/runtime evaluation.
+void RaytracedRenderer::save_linear_pfm(string filename) {
+  if (state != DONE) return;
+  const HDRImageBuffer& buffer = pt->sampleBuffer;
+  FILE* file = fopen(filename.c_str(), "wb");
+  if (!file) {
+    fprintf(stderr, "[PathTracer] Cannot write %s\n", filename.c_str());
+    return;
+  }
+  fprintf(file, "PF\n%zu %zu\n-1.0\n", buffer.w, buffer.h);
+  for (size_t y = 0; y < buffer.h; ++y) {     // buffer row 0 is the bottom row
+    for (size_t x = 0; x < buffer.w; ++x) {
+      const Vector3D& s = buffer.data[x + y * buffer.w];
+      const float rgb[3] = {float(s.r), float(s.g), float(s.b)};
+      fwrite(rgb, sizeof(float), 3, file);
+    }
+  }
+  fclose(file);
+  fprintf(stderr, "[PathTracer] Saved linear image: %s\n", filename.c_str());
 }
 
 void RaytracedRenderer::save_sampling_rate_image(string filename) {
