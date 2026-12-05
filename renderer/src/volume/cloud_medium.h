@@ -99,7 +99,14 @@ class CloudMedium final : public Medium {
       const double sigma = sigma_t(p);
       if (!std::isfinite(sigma) || sigma < 0 || sigma > majorant)
         throw std::runtime_error("Cloud extinction exceeds its majorant");
-      if (rng.uniform() < sigma / majorant) return {true, t, p};
+      if (rng.uniform() < sigma / majorant) {
+        // Built field by field: brace-init of Collision needs C++14, and CGL builds with -std=c++11 on clang.
+        Collision hit;
+        hit.occurred = true;
+        hit.t = t;
+        hit.position = p;
+        return hit;
+      }
     }
     return {};
   }

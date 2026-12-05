@@ -166,6 +166,12 @@ public:
    */
   void save_sampling_rate_image(std::string filename);
 
+  /**
+   * Save the linear radiance buffer as a .pfm (no tone mapping). Selected
+   * when the -f output name ends in ".pfm".
+   */
+  void save_linear_pfm(std::string filename);
+
  private:
 
   /**

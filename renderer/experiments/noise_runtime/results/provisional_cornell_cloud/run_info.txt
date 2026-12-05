@@ -1,0 +1,16 @@
+date: 2026-12-05 12:22:42 PST
+commit: ce67768 (uncommitted changes)
+os: Darwin 25.6.0 arm64
+cpu: Apple M2 Pro
+executable: out/build-mac/pathtracer
+build: CMake Release (see README for the configure line)
+resolution: 128x128
+spp: 64 256 1024
+render_seeds: 1 2 3 4
+threads (timed runs): 1
+light_samples: 4  max_depth: 6  adaptive sampling: off (-a 0 0)
+reference: 8 renders x 4096 spp = 32768 spp, seeds 1001-1008, separate 1-thread processes
+crop (x y w h, top-left origin): 48 48 32 32
+scene: scenes/volume/cornell_demo.dae (sha1 b3e61a83c997)
+camera: scenes/volume/cornell_demo.cam (sha1 517483bcb643)
+volume: scenes/volume/cornell_cloud.vol (sha1 2aaa9d7e1f5a)
