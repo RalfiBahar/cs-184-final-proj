@@ -80,6 +80,8 @@ def parse_args():
     p.add_argument("--max-ref", type=float, default=1.0,
                    help="exclude pixels whose reference mean linear value exceeds this "
                         "(emitters and their antialiased edges) from the main metric")
+    p.add_argument("--display", choices=["renderer", "reinhard"], default="renderer",
+                   help="tone map for the crop figure (metrics always use linear values)")
     p.add_argument("--analyze-only", action="store_true")
     args = p.parse_args()
     if not args.analyze_only and not (args.exe and os.path.isfile(args.exe)):
@@ -103,9 +105,20 @@ def read_pfm(path):
     return data.reshape(h, w, 3)[::-1].astype(np.float64)  # top row first
 
 
+DISPLAY = "renderer"
+
+
 def tonemap(img):
-    """Same mapping the renderer uses for its PNGs (exposure sqrt(2), gamma 2.2, clamp)."""
-    return np.clip((np.maximum(img, 0) * math.sqrt(2.0)) ** (1 / 2.2), 0, 1)
+    """Display transform for crops; the same one is used for every panel.
+
+    renderer: the renderer's PNG mapping (exposure sqrt(2), gamma 2.2, clamp).
+    reinhard: L/(1+L), gamma 2.2, as in the backlit scene's previews; it does
+    not clip bright regions such as the silver-lining rim.
+    """
+    img = np.maximum(img, 0)
+    if DISPLAY == "reinhard":
+        return (img / (1.0 + img)) ** (1 / 2.2)
+    return np.clip((img * math.sqrt(2.0)) ** (1 / 2.2), 0, 1)
 
 
 def write_sidecar(base_vol, seed, path):
@@ -161,7 +174,9 @@ def cpu_name():
 
 
 def main():
+    global DISPLAY
     args = parse_args()
+    DISPLAY = args.display
     raw = os.path.join(RENDERER, "renders", "noise-runtime", args.name)   # ignored by git
     out = os.path.join(HERE, "results", args.name)
     os.makedirs(raw, exist_ok=True)
@@ -290,6 +305,8 @@ def analyze(args, raw, out, ref_paths, timing_path):
         f.write("estimated reference RMSE (all pixels): %.6g\n" % math.sqrt(ref_var_all))
         f.write("estimated reference RMSE (crop): %.6g\n" % math.sqrt(ref_var_crop))
         f.write("reference mean linear value: %.6g\n" % ref.mean())
+        f.write("reference mean linear value (crop): %.6g\n" % ref[crop].mean())
+        f.write("crop figure display transform: %s\n" % DISPLAY)
     plot(args, out, runs, summary, slope_err, ref_rmse)
     plot_crops(args, raw, out, ref)
     print("\n%-6s %-12s %-22s %-14s" % ("spp", "render s", "RMSE (corrected)", "efficiency"))
@@ -327,7 +344,8 @@ def plot(args, out, runs, summary, slope, ref_rmse):
     a1.set_xticks(spps)
     a1.set_xticklabels([str(int(s)) for s in spps])
     a1.set_xlabel("samples per pixel")
-    a1.set_ylabel("RMSE vs reference, linear RGB\n(pixels with reference <= %g)" % args.max_ref)
+    a1.set_ylabel("RMSE vs reference, linear RGB\n(%s)" % (
+        "all pixels" if args.max_ref >= 1e6 else "pixels with reference <= %g" % args.max_ref))
     a1.set_title("Error (fitted slope %.2f)" % slope)
     a1.legend(fontsize=8)
     a1.grid(alpha=0.3, which="both")
@@ -372,8 +390,10 @@ def plot_crops(args, raw, out, ref):
         ax.set_title(title, fontsize=9)
         ax.set_xticks([])
         ax.set_yticks([])
-    fig.suptitle("Matching crops, render seed %d, same tone mapping as the renderer's PNGs"
-                 % seed, fontsize=9)
+    shown = ("Reinhard L/(1+L), gamma 2.2" if DISPLAY == "reinhard"
+             else "the renderer's PNG tone map")
+    fig.suptitle("Matching crops, render seed %d, same display transform for every panel (%s)"
+                 % (seed, shown), fontsize=9)
     fig.tight_layout()
     fig.savefig(os.path.join(out, "crops.png"), dpi=160)
     plt.close(fig)

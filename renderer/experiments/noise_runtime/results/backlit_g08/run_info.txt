@@ -1,0 +1,17 @@
+date: 2026-12-05 15:05:59 PST
+commit: 647db85
+os: Darwin 25.6.0 arm64
+cpu: Apple M2 Pro
+executable: out/build-mac/pathtracer
+build: CMake Release (see README for the configure line)
+resolution: 256x256
+spp: 64 256 1024
+render_seeds: 1 2 3 4
+threads (timed runs): 1
+light_samples: 1  max_depth: 6  adaptive sampling: off (-a 0 0)
+reference: 8 renders x 4096 spp = 32768 spp, seeds 1001-1008, separate 1-thread processes
+crop (x y w h, top-left origin): 16 88 64 64
+main metric excludes pixels with reference mean linear value > 1e+09
+scene: renders/backlit-scene-2fb914e/backlit.dae (sha1 fc9086e0cad4)
+camera: renders/backlit-scene-2fb914e/backlit.cam (sha1 6b8e39467d18)
+volume: renders/backlit-scene-2fb914e/backlit_g08.vol (sha1 469128657f86)
