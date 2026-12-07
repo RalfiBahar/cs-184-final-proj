@@ -15,6 +15,8 @@ The application selects the configured medium and phase. Cloud shadow connection
 opaque visibility is checked separately. Surface and volume direct lighting share medium attenuation.
 Omitting `-v` preserves the surface-only renderer.
 
+Diego Vargas de Souza (@diegodesouzav-create) contributed the Part C procedural cloud density grid and delta tracking. See the [Part C implementation](https://github.com/RalfiBahar/cs-184-final-proj/commit/5827c1c4a74c622b3076947e6dadbf3fb5e134cf).
+
 ## Build and test
 
 Verified toolchain: Windows, Visual Studio 2026/MSVC, CMake, Ninja, and vcpkg dependencies.
