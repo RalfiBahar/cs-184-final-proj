@@ -108,6 +108,15 @@ Settings load_settings(const std::string& filename) {
         result.seed = std::stoull(seed);
         valid = true;
       }
+    } else if (key == "render_seed") {
+      std::string seed;
+      if (line >> seed) {
+        if (seed.find_first_not_of("0123456789") != std::string::npos)
+          throw std::runtime_error(error + "render_seed must be a nonnegative integer");
+        result.render_seed = std::stoull(seed);
+        result.has_render_seed = true;
+        valid = true;
+      }
     } else throw std::runtime_error(error + "Unknown key " + key);
     if (!valid || (line >> extra)) throw std::runtime_error(error + "Invalid value for " + key);
   }

@@ -2,6 +2,8 @@
 
 namespace CGL {
 
+thread_local LegacyRandomEngine minstd_engine;
+
 /**
  * A Sampler2D implementation with uniform distribution on unit square
  */

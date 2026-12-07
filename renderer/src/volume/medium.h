@@ -74,7 +74,9 @@ struct Settings {
   std::shared_ptr<const Medium> medium;
   std::shared_ptr<const PhaseFunction> phase;
   double phase_g = 0.0;
-  uint64_t seed = 184;
+  uint64_t seed = 184;           // cloud shape and, by default, sampling
+  bool has_render_seed = false;  // optional render_seed key: sampling only
+  uint64_t render_seed = 0;      // varies noise without changing the cloud
 };
 Settings load_settings(const std::string& filename);
 

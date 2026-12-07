@@ -1,0 +1,8 @@
+reference spp: 32768
+pixels in main metric (reference <= 1): 16020 of 16384 (97.8%)
+estimated reference RMSE (main metric pixels): 0.000517689
+estimated reference RMSE (all pixels): 0.00377446
+estimated reference RMSE (crop): 0.00017619
+reference mean linear value: 0.143461
+reference mean linear value (crop): 0.0362033
+crop figure display transform: renderer

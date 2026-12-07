@@ -74,10 +74,12 @@ namespace CGL {
         std::shared_ptr<const Volume::Medium> medium;
         std::shared_ptr<const Volume::PhaseFunction> phase;
         uint64_t volume_seed = 184;
+        bool has_render_seed = false;  // reseed legacy light/BSDF streams per worker
         void set_volume(const Volume::Settings& settings) {
             medium = settings.medium;
             phase = settings.phase ? settings.phase : std::make_shared<Volume::IsotropicPhase>();
-            volume_seed = settings.seed;
+            has_render_seed = settings.has_render_seed;
+            volume_seed = settings.has_render_seed ? settings.render_seed : settings.seed;
         }
         Vector3D est_radiance_volume(const Ray& ray, Volume::RNG& rng);
         double medium_transmittance(const Ray& shadow, Volume::RNG& rng) const;
