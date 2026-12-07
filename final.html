@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Silver Lining | CS 184 Final Report</title>
+  <meta name="description" content="Silver Lining extends the CS 184 path tracer with participating media to render backlit clouds and window light shafts.">
+  <link rel="canonical" href="https://ralfibahar.github.io/cs-184-final-proj/final.html">
+  <style>
+    :root { color-scheme: dark; --bg:#101923; --text:#eef4f5; --muted:#b9c9cf; --accent:#99e6d3; --rule:#39505c; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:16px/1.55 system-ui,sans-serif; }
+    main { max-width:960px; padding:46px 30px; margin:auto; }
+    h1,h2,h3 { line-height:1.15; margin:0 0 .55em; }
+    h1 { font-size:clamp(3rem,8vw,5rem); letter-spacing:-.055em; margin-bottom:.15em; }
+    h2 { font-size:1.7rem; border-top:1px solid var(--rule); padding-top:.75em; margin-top:1.3em; }
+    h3 { font-size:1.05rem; color:var(--accent); margin-top:1em; }
+    p { margin:.45em 0 .8em; }
+    a { color:var(--accent); text-underline-offset:3px; }
+    a:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+    .course { text-transform:uppercase; letter-spacing:.12em; font-weight:700; color:var(--accent); font-size:.86rem; }
+    .subtitle { font-size:1.35rem; }
+    .team,figcaption,.note { color:var(--muted); }
+    nav { display:flex; flex-wrap:wrap; gap:.6em 1.2em; margin:.9em 0 1.3em; }
+    figure { margin:0; min-width:0; }
+    img { display:block; width:100%; height:auto; background:#06090d; }
+    figcaption,.note { font-size:.86rem; line-height:1.4; margin-top:.45em; }
+    .grid { display:grid; gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)); margin:.6em 0; }
+    .hg { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .bench figure { align-self:start; }
+    .bench img { background:white; }
+    .gallery { display:grid; grid-template-columns:1fr 1fr; gap:22px; align-items:start; }
+    .showcase img { max-width:480px; }
+    table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; margin:.6em 0; }
+    caption { text-align:left; font-weight:700; }
+    th,td { text-align:left; border-bottom:1px solid var(--rule); padding:.3em .5em; }
+    ul { margin:.35em 0 .7em; padding-left:1.2em; }
+    li+li { margin-top:.25em; }
+    @media(max-width:580px) { main { padding:28px 17px; } .gallery,.bench { grid-template-columns:1fr; } }
+    @page { size:letter; margin:.55in .6in; }
+    @media print {
+      :root { color-scheme:light; --bg:white; --text:#152331; --muted:#334557; --accent:#075d52; --rule:#bbc6cd; }
+      body { font-size:10.5pt; line-height:1.32; }
+      main { max-width:none; margin:0; padding:0; }
+      .print-page + .print-page { break-before:page; }
+      h1 { font-size:35pt; }
+      h2 { font-size:16pt; margin-top:.7em; padding-top:.4em; break-after:avoid; }
+      h3 { font-size:11.5pt; margin-top:.7em; break-after:avoid; }
+      nav { margin:7pt 0 10pt; }
+      .course,.note,figcaption { font-size:9pt; }
+      .hero img { width:4.85in; max-width:100%; }
+      .grid,.gallery { gap:9pt; }
+      .gallery,.bench { grid-template-columns:1fr 1fr; }
+      .hg img { max-height:1.61in; object-fit:contain; }
+      .bench img { max-height:2.02in; object-fit:contain; }
+      figure,table { break-inside:avoid; }
+      .showcase { display:none; }
+      a { overflow-wrap:anywhere; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <section class="print-page" aria-labelledby="title">
+    <header>
+      <p class="course">CS 184 · Final project · Fall 2026</p>
+      <h1 id="title">Silver Lining</h1>
+      <p class="subtitle">A volumetric path tracer for backlit clouds and window light shafts</p>
+      <p class="team">Diego Jiang · Ralfi Bahar · Yuheng Wang · Diego Vargas de Souza</p>
+      <nav aria-label="Project deliverables">
+        <a href="https://ralfibahar.github.io/cs-184-final-proj/final.html">Final report webpage</a>
+        <a href="https://docs.google.com/presentation/d/10peym9mLQDcRkB1oshklZOe5NvLYCdgy_PTf-Fd0cYI/edit">Final slides</a>
+        <a href="https://drive.google.com/file/d/1foq0YdCYjOSLzk2X1m9MHNBU8XY0UqfW/view?usp=sharing">Final video</a>
+        <a href="https://github.com/RalfiBahar/cs-184-final-proj">Source code</a>
+      </nav>
+    </header>
+    <figure class="hero">
+      <img src="images/final/window-hero.png" width="1920" height="1080" alt="Warm shafts from a four-pane window cross a fog-filled room and light a stone plinth.">
+      <figcaption>Window light shafts rendered with Silver Lining at 1920 × 1080 and 192 samples per pixel.</figcaption>
+    </figure>
+    <h2>Abstract</h2>
+    <p>We extended the CS 184 Homework 3 surface path tracer to simulate absorption and scattering inside a bounded volume. The renderer supports homogeneous fog and procedurally generated cloud density, configurable Henyey–Greenstein scattering, and attenuated shadow rays. We demonstrate a bright rim on a backlit cloud and visible light shafts through a four-pane window. On the backlit scene, quadrupling the sample count approximately halved the measured image error and quadrupled render time.</p>
+    <h2>Technical approach</h2>
+    <p><strong>Starting point.</strong> HW3 provided camera rays, surface intersections, a BVH, and surface light transport. In the original renderer, light could illuminate walls or a floor, but there was no medium between surfaces to redirect light toward the camera.</p>
+    <p><strong>What we built.</strong> Each camera or bounce ray finds the nearest surface and clips the ray to the portion inside the medium before that hit. The integrator samples an extinction event on that segment. If one occurs first, the path weights scattering by albedo, samples direct lighting, and continues in a direction drawn from the phase function. If the ray exits the medium without an event, it continues to the surface or background.</p>
+    <p><strong>Density and lighting.</strong> Homogeneous fog uses exponential free-flight sampling and analytic transmittance. For clouds, we bake seeded noise into a 64³ grid and interpolate between grid samples. Delta tracking samples candidate collisions from an extinction bound and accepts them according to the local density. Ratio tracking estimates shadow attenuation with a product of weights along the shadow ray. Surface intersections handle opaque blockers separately.</p>
+  </section>
+
+  <section class="print-page" aria-labelledby="validation">
+    <h2 id="validation">Implementation choices and validation</h2>
+    <p>We adapted standard volumetric transport methods to a CPU renderer with one nonemissive medium and scalar extinction. We exposed the medium bounds, cloud resolution, seed, albedo, extinction, and phase parameter in scene settings. Analytic transmittance remains the simplest option for uniform fog. When density varies, the renderer uses ratio tracking for both surface and volume shadow rays.</p>
+    <p><strong>What took debugging.</strong> Integrating the modules required wiring the scene’s phase parameter into the radiance loop and replacing the cloud’s temporary binary escape estimator on shadow rays with ratio tracking. A rectangle-light test also exposed a solid-angle PDF error caused by a non-unit direction. We corrected the calculation and added a regression test. We checked grid bounds and extinction majorants, tested the combined path against analytic single scattering, and verified repeatable cloud renders with fixed settings.</p>
+    <p><strong>Build check.</strong> The Windows build of <a href="https://github.com/RalfiBahar/cs-184-final-proj/commit/624b6c233720872b6dad0393df1ab6259d6c8936">commit 624b6c2</a> passed all six CTest suites and the separate backlit scene test. Both showcase scenes completed smoke renders. The full-size window image is a separate presentation composition.</p>
+    <h2>Results</h2>
+    <h3>Backlit cloud</h3>
+    <div class="grid hg">
+      <figure><img src="images/final/g0.png" width="256" height="256" alt="Backlit cloud at g equals zero with a dim rim."><figcaption><strong>g = 0</strong> · Mean linear radiance 0.017</figcaption></figure>
+      <figure><img src="images/final/g05.png" width="256" height="256" alt="Backlit cloud at g equals 0.5 with a brighter rim."><figcaption><strong>g = 0.5</strong> · Mean 0.064</figcaption></figure>
+      <figure><img src="images/final/g08.png" width="256" height="256" alt="Backlit cloud at g equals 0.8 with a pronounced bright rim."><figcaption><strong>g = 0.8</strong> · Mean 0.198</figcaption></figure>
+    </div>
+    <p class="note">Matched camera, light, density, exposure, depth, and sample count. 256 × 256, 256 samples per pixel. Positive g favors forward scattering. The rim is brightest in this setup where backlighting crosses the thinner cloud edges.</p>
+    <h3>Window shafts</h3>
+    <div class="gallery">
+      <div class="grid">
+        <figure><img src="images/final/window-clear.png" width="480" height="360" alt="Window scene with zero medium density."><figcaption>Zero density</figcaption></figure>
+        <figure><img src="images/final/window-fog.png" width="480" height="360" alt="Identical window scene with fog revealing separate shafts."><figcaption>Homogeneous fog</figcaption></figure>
+      </div>
+      <p>The matched window pair holds the room, camera, and light fixed. With fog, light traveling through the opening scatters toward the camera. The window bars block sections of light and separate the shafts. Both renders are 480 × 360 at 384 samples per pixel.</p>
+    </div>
+    <figure class="showcase">
+      <h3>Window light shafts camera loop</h3>
+      <img src="images/final/showcase.gif" width="480" height="360" loading="lazy" alt="The camera moves sideways through the view of a fog-filled room, revealing parallax between the window, pedestal, and background.">
+    </figure>
+    <p class="note"><a href="https://ralfibahar.github.io/cs-184-final-proj/images/final/showcase.gif">Open the showcase GIF</a>. The camera moves through the same 3D scene with fixed fog and lighting. Silver Lining rendered 36 distinct frames at 480 × 360, played forward and back at about 12 frames per second.</p>
+  </section>
+
+  <section class="print-page" aria-labelledby="evaluation">
+    <h2 id="evaluation">Noise, runtime, and lessons learned</h2>
+    <table>
+      <caption>Backlit cloud at g = 0.8</caption>
+      <thead><tr><th scope="col">Samples per pixel</th><th scope="col">Mean render time</th><th scope="col">Linear RGB RMSE</th></tr></thead>
+      <tbody><tr><td>64</td><td>13.0 s</td><td>0.0928</td></tr><tr><td>256</td><td>51.8 s</td><td>0.0464</td></tr><tr><td>1024</td><td>222.3 s</td><td>0.0233</td></tr></tbody>
+    </table>
+    <div class="grid bench">
+      <figure><img src="images/final/noise-runtime.png" alt="Plots show RMSE decreasing and runtime increasing as samples per pixel increase."><figcaption>Noise and timing trends across the three sample counts.</figcaption></figure>
+      <figure><img src="images/final/noise-crops.png" alt="Matched crops show less grain in the bright cloud rim at higher sample counts."><figcaption>Matched bright-rim crops at increasing sample counts.</figcaption></figure>
+    </div>
+    <p>Ralfi measured 256 × 256 renders on one Apple M2 Pro thread with four seeds per setting. Error was measured against an approximate 32,768-sample reference in linear RGB. The fitted error slope was −0.499, close to the expected inverse square-root rate. The timings describe this scene and machine.</p>
+    <p><strong>Lessons learned.</strong> Light placement and scene geometry determine whether the effect is visible. The cloud needed a backlight and thinner edges. The room needed a narrow opening and a dark background. Matched renders helped isolate the effect of a single parameter, and cheap previews helped us find a useful composition before increasing the sample count.</p>
+    <h2>Individual contributions</h2>
+    <ul>
+      <li><strong>Diego Jiang</strong> built the medium interface and volume integrator, integrated the modules, verified the final Windows build, and created the window-shaft scene and comparison renders.</li>
+      <li><strong>Yuheng Wang</strong> implemented and tested Henyey–Greenstein scattering and direct volume lighting, and built the backlit scene and matched g comparison.</li>
+      <li><strong>Diego Vargas de Souza</strong> built the seeded procedural cloud grid, interpolation, and delta tracking, and contributed a wider cloud preset.</li>
+      <li><strong>Ralfi Bahar</strong> implemented and evaluated ratio-tracked transmittance and produced the render-time and noise benchmark, reference images, and plots.</li>
+    </ul>
+    <h2>References</h2>
+    <ul>
+      <li><a href="https://pbr-book.org/4ed/Volume_Scattering">Pharr, Jakob, and Humphreys, <i>Physically Based Rendering</i>, 4th ed., Volume Scattering</a>.</li>
+      <li><a href="https://pbr-book.org/4ed/Light_Transport_II_Volume_Rendering/Volume_Scattering_Integrators">PBRT, Volume Scattering Integrators</a>.</li>
+      <li><a href="https://github.com/RalfiBahar/cs-184-final-proj/tree/main/renderer/experiments/noise_runtime">Benchmark methodology, settings, and raw results</a>.</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>
