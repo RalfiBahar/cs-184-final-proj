@@ -2,6 +2,15 @@
 
 A C++ CS184 final project extending our HW3 path tracer with participating media.
 
+[Final report](https://ralfibahar.github.io/cs-184-final-proj/final.html) ·
+[Final slides](https://docs.google.com/presentation/d/10peym9mLQDcRkB1oshklZOe5NvLYCdgy_PTf-Fd0cYI/edit) ·
+[Final video](https://drive.google.com/file/d/1foq0YdCYjOSLzk2X1m9MHNBU8XY0UqfW/view?usp=sharing) ·
+[Window camera loop](https://ralfibahar.github.io/cs-184-final-proj/images/final/showcase.gif)
+
+The final scenes show a silver lining around a backlit cloud and light shafts
+through a four-pane window. The report includes matched comparisons and a
+[noise/runtime benchmark](renderer/experiments/noise_runtime/README.md).
+
 ## Integrated features
 
 | Part | Implementation |
@@ -38,12 +47,17 @@ combined A/B/C/D tests, and D's evaluation with two seeds.
 ## Render comparisons
 
 ```powershell
+./renderer/scenes/window-shafts/render.ps1
+./renderer/scenes/backlit-cloud/render.ps1
+# Cornell box regression previews
 ./renderer/scripts/render_integrated.ps1 -Samples 64 -Size 128
 ```
 
-This renders baseline, vacuum, absorption, homogeneous fog, isotropic cloud and HG cloud
-using one camera and common settings. Outputs are under `renderer/renders/integrated/`.
-Pass `-Executable` to use a different build or `-Threads 4` for a multithreaded smoke render.
+The first two scripts produce the [window fog comparison](renderer/scenes/window-shafts/README.md)
+and the [matched backlit cloud comparison](renderer/scenes/backlit-cloud/README.md).
+The third script produces Cornell box comparisons. Outputs go under `renderer/renders/`.
+Pass `-Executable` to use a different build. The window and Cornell scripts
+also accept `-Threads`.
 Use one thread for repeatable comparisons; legacy light/BSDF streams can depend on scheduling.
 
 ## Volume settings
@@ -90,6 +104,7 @@ Press **R** to render. Add `-f cloud.png` for a file render.
 ## Scope
 
 One bounded, nonemissive volume with scalar extinction/albedo; CPU rendering only.
-Overlapping media, spectral extinction, animated clouds and polished god-ray scenes remain future work.
+Overlapping media, spectral extinction, and time-varying cloud density remain future work.
+The showcase loop animates the camera through a fixed fog volume.
 Unfinished inherited advanced materials/light types are outside the tested diffuse/emissive baseline.
 A passing test suite is evidence for its fixtures, not exhaustive physical or race-detector validation.
