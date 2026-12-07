@@ -244,3 +244,13 @@ if(BUILD_VOLUME_TESTS)
              "${CMAKE_CURRENT_BINARY_DIR}/test-results/transmittance-${seed}" 200000 ${seed})
   endforeach()
 endif()
+
+# Optional batch runner for Yuheng's reproducible backlit fixture.
+option(BUILD_BACKLIT_TOOL "Build the deterministic backlit scene runner" OFF)
+if(BUILD_BACKLIT_TOOL)
+  set(BACKLIT_SUPPORT ${APPLICATION_3_2_SOURCE})
+  list(REMOVE_ITEM BACKLIT_SUPPORT src/application/main.cpp)
+  add_executable(render_backlit tools/render_backlit.cpp ${BACKLIT_SUPPORT})
+  target_include_directories(render_backlit PRIVATE src ${CGL_INCLUDE_DIRS})
+  target_link_libraries(render_backlit PRIVATE pt31)
+endif()
